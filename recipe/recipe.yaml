@@ -11,14 +11,23 @@ source:
   sha256: 401251474e23a9657538db0d88b07b0d2417d7ef7dfda28100c57140eccbefc9
 
 build:
-  number: 0
+  number: 1
   skip:
-    - win
     - match(python, "<3.12")
   script:
     content:
-      - export LIBCLANG_PATH="$BUILD_PREFIX/lib"
+      - if: unix
+        then:
+          - export LIBCLANG_PATH="$BUILD_PREFIX/lib"
+      - if: win
+        then:
+          - set "LIBCLANG_PATH=%BUILD_PREFIX%\Library\bin"
+          - set "BINDGEN_EXTRA_CLANG_ARGS=-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
       - cargo-bundle-licenses --format yaml --output THIRDPARTY.yml
+      - if: win
+        then:
+          - cargo fetch --locked
+          - ${{ PYTHON }} "%RECIPE_DIR%\patch_lightgbm3_sys_win.py"
       - ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
 
 requirements:
@@ -36,8 +45,10 @@ requirements:
     - cmake
     # bindgen in lightgbm3-sys needs libclang
     - libclang
-    - clang
-    - make
+    - if: unix
+      then:
+        - clang
+        - make
   host:
     - python
     - pip
