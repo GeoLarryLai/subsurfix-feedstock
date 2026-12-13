@@ -22,7 +22,12 @@ build:
       - if: win
         then:
           - set "LIBCLANG_PATH=%BUILD_PREFIX%\Library\bin"
+          - set "BINDGEN_EXTRA_CLANG_ARGS=-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
       - cargo-bundle-licenses --format yaml --output THIRDPARTY.yml
+      - if: win
+        then:
+          - cargo fetch --locked
+          - ${{ PYTHON }} "%RECIPE_DIR%\patch_lightgbm3_sys_win.py"
       - ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
 
 requirements:
